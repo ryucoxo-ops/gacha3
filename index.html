@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>파스텔 코인 가챠 뽑기</title>
+  <style>
+    :root {
+      --bg-color: #f7f3f9;
+      --card-bg: #ffffff;
+      --primary: #f2a6b3;
+      --primary-hover: #e891a0;
+      --secondary: #a8d8ea;
+      --accent: #ffd3b6;
+      --text: #5a5255;
+      --text-light: #9e9498;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', 'Segoe UI', sans-serif; }
+    body { background-color: var(--bg-color); color: var(--text); padding: 20px; }
+
+    .container { max-width: 580px; margin: 0 auto; }
+    
+    .card {
+      background: var(--card-bg);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 10px 25px rgba(180, 160, 175, 0.15);
+      position: relative;
+    }
+
+    /* 오른쪽 상단 고정 코인 표시 */
+    .top-coin-badge {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: #fff8e7;
+      border: 2px solid #ffe0b2;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-weight: bold;
+      font-size: 0.85rem;
+      color: #e65100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    h2 { font-size: 1.1rem; color: var(--text); margin-bottom: 12px; text-align: center; }
+
+    .nav-tabs { display: flex; gap: 8px; margin-bottom: 20px; width: calc(100% - 110px); }
+    .tab-btn {
+      flex: 1; padding: 8px; border: none; background: #eee6ed;
+      color: var(--text-light); border-radius: 12px; font-weight: bold; cursor: pointer; transition: all 0.2s; font-size: 0.85rem;
+    }
+    .tab-btn.active { background: var(--primary); color: white; }
+
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+
+    /* 참가자 입력줄 */
+    .join-group { display: flex; gap: 8px; margin-top: 6px; margin-bottom: 12px; }
+    input[type="text"], input[type="password"], input[type="number"] {
+      padding: 10px 14px; border: 2px solid #f0e6ed; border-radius: 12px; outline: none; font-size: 0.9rem;
+    }
+    input:focus { border-color: var(--primary); }
+
+    /* 가챠 기계 연출 */
+    .gacha-display { display: flex; justify-content: center; margin: 15px 0; }
+    .machine {
+      width: 150px; height: 180px; background: #ffedf0; border: 4px solid var(--primary);
+      border-radius: 75px 75px 30px 30px; position: relative; display: flex; flex-direction: column; align-items: center;
+    }
+    .glass {
+      width: 120px; height: 90px; background: #e8f4f8; border-radius: 55px 55px 20px 20px;
+      margin-top: 10px; display: flex; flex-wrap: wrap; align-content: flex-end; justify-content: center; padding: 6px; gap: 4px;
+    }
+    .capsule { width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(135deg, var(--primary) 50%, var(--accent) 50%); }
+    .crank-area {
+      margin-top: 10px; width: 38px; height: 38px; background: #fff; border: 3px solid var(--primary);
+      border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.5s ease;
+    }
+    .crank-handle { width: 20px; height: 5px; background: var(--primary); border-radius: 3px; }
+
+    .shake { animation: shake 0.5s ease-in-out; }
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+    .spin { transform: rotate(360deg); }
+
+    /* 버튼 스타일 */
+    .btn-group { display: flex; gap: 8px; margin-top: 12px; }
+    .btn {
+      flex: 1; background: var(--primary); color: white; border: none; padding: 10px 14px;
+      border-radius: 14px; font-weight: bold; font-size: 0.9rem; cursor: pointer; transition: background 0.2s;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn-secondary { background: var(--secondary); }
+    .btn-secondary:hover { background: #96c9dc; }
+    .btn-danger { background: #e0a899; }
+    .btn-join { background: var(--primary); width: 90px; flex: none; }
+
+    /* 개인 당첨 기록 섹션 */
+    .my-history-section {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 2px dashed #f0e6ed;
+    }
+    .my-history-list {
+      max-height: 140px;
+      overflow-y: auto;
+      margin-top: 8px;
+    }
+    .my-history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: #faf8fa;
+      border-radius: 10px;
+      margin-bottom: 6px;
+      font-size: 0.85rem;
+    }
+
+    /* 모달 팝업 창 */
+    .modal-overlay {
+      display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.4); justify-content: center; align-items: center; z-index: 1000;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal-content {
+      background: white; border-radius: 24px; padding: 24px; width: 90%; max-width: 380px;
+      text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.2); animation: popIn 0.3s ease;
+    }
+    @keyframes popIn { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+    .result-title { font-size: 1.2rem; font-weight: bold; color: var(--text); margin-bottom: 12px; }
+    .result-items {
+      background: #fdf6ec; border-radius: 16px; padding: 14px; margin-bottom: 16px;
+      max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; align-items: center;
+    }
+    .result-card {
+      display: flex; flex-direction: column; align-items: center; background: white;
+      padding: 10px; border-radius: 12px; width: 100%; border: 1px solid #ffe0b2;
+    }
+
+    /* 결과 이미지 클릭 가능 스타일 */
+    .result-img-wrapper {
+      position: relative;
+      cursor: pointer;
+    }
+    .result-img {
+      width: 80px; height: 80px; object-fit: cover; border-radius: 10px; margin-bottom: 6px;
+      transition: transform 0.2s;
+    }
+    .result-img-wrapper:hover .result-img {
+      transform: scale(1.05);
+    }
+    .result-img-wrapper::after {
+      content: '🔍';
+      position: absolute;
+      right: 4px; bottom: 10px;
+      background: rgba(255,255,255,0.85);
+      border-radius: 50%;
+      width: 22px; height: 22px;
+      font-size: 11px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+    }
+
+    /* 이미지 확대 모달 (라이트박스) */
+    .image-modal-overlay {
+      display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.8); justify-content: center; align-items: center; z-index: 2000;
+    }
+    .image-modal-overlay.active { display: flex; }
+    .image-modal-content {
+      position: relative; max-width: 90%; max-height: 85%; display: flex; flex-direction: column; align-items: center;
+    }
+    .image-modal-content img {
+      max-width: 100%; max-height: 75vh; border-radius: 16px; object-fit: contain; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .image-modal-title {
+      color: white; margin-top: 12px; font-weight: bold; font-size: 1.1rem; text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+    }
+    .image-modal-close {
+      position: absolute; top: -36px; right: 0; color: white; font-size: 1.8rem; cursor: pointer; border: none; background: none;
+    }
+
+    /* 관리자 영역 */
+    .admin-section { margin-bottom: 20px; padding-bottom: 16px; border-bottom: 2px dashed #f0e6ed; }
+    .user-manage-list { max-height: 180px; overflow-y: auto; margin-top: 8px; }
+    .user-manage-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: #faf8fa; border-radius: 8px; margin-bottom: 4px; font-size: 0.85rem; }
+    .history-list { max-height: 200px; overflow-y: auto; margin-top: 10px; }
+    .history-item { display: flex; justify-content: space-between; padding: 8px; background: #faf8fa; border-radius: 8px; margin-bottom: 4px; font-size: 0.85rem; }
+    .help-text { font-size: 0.75rem; color: var(--text-light); }
+
+    /* 개별 품목 관리 스타일 */
+    .item-manage-list { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .item-row {
+      display: flex; gap: 6px; align-items: center; background: #faf8fa; padding: 8px; border-radius: 12px; border: 1px solid #f0e6ed;
+    }
+    .item-preview-img {
+      width: 42px; height: 42px; object-fit: cover; border-radius: 8px; border: 1px solid #e0d0db; background: #fff; flex-shrink: 0;
+    }
+    .item-inputs { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .item-inputs-row { display: flex; gap: 6px; }
+    .file-upload-btn {
+      font-size: 0.7rem; padding: 4px 6px; background: #e0d8e2; border-radius: 6px; cursor: pointer; text-align: center; color: #444; width: fit-content;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="card">
+    <div class="top-coin-badge" id="coinBadge">🪙 코인: - 개</div>
+
+    <div class="nav-tabs">
+      <button class="tab-btn active" id="tabGacha" onclick="switchTab('gacha')">🎰 가챠</button>
+      <button class="tab-btn" id="tabAdmin" onclick="switchTab('admin')">🔒 관리자</button>
+    </div>
+
+    <div id="gachaView" class="view-section active">
+      <label style="font-size:0.85rem; font-weight:bold;">👤 참가자 등록 및 코인 조회</label>
+      <div class="join-group">
+        <input type="text" id="userNameInput" placeholder="이름을 입력하세요" style="flex:1;">
+        <button class="btn btn-join" onclick="joinUser()">참가하기</button>
+      </div>
+
+      <div class="gacha-display">
+        <div class="machine" id="machine">
+          <div class="glass">
+            <div class="capsule"></div><div class="capsule"></div><div class="capsule"></div>
+            <div class="capsule"></div><div class="capsule"></div><div class="capsule"></div>
+          </div>
+          <div class="crank-area" id="crank">
+            <div class="crank-handle"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn" onclick="draw(1)">1회 뽑기 (1코인)</button>
+        <button class="btn btn-secondary" onclick="draw(3)">3회 연사 (3코인)</button>
+      </div>
+
+      <div class="my-history-section">
+        <label style="font-size:0.85rem; font-weight:bold;">📜 나의 당첨 내역</label>
+        <div class="my-history-list" id="myHistoryList">
+          <p style="text-align:center; color: var(--text-light); font-size: 0.8rem; padding: 12px;">참가하기 버튼을 눌러 본인 기록을 확인하세요.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="adminView" class="view-section">
+      <div id="adminAuth">
+        <h2>🔒 관리자 인증</h2>
+        <div style="display:flex; flex-direction:column; gap:10px; margin-top:15px;">
+          <input type="password" id="adminPassword" placeholder="비밀번호 입력">
+          <button class="btn" onclick="checkPassword()">로그인</button>
+        </div>
+      </div>
+
+      <div id="adminPanel" style="display: none;">
+        <div class="admin-section">
+          <h2>🪙 코인 지급 및 참가자 관리</h2>
+          <div class="user-manage-list" id="userManageList"></div>
+        </div>
+
+        <div class="admin-section">
+          <h2>🎁 가챠 품목 & 확률 & 이미지 개별 설정</h2>
+          
+          <div class="item-manage-list" id="itemManageList"></div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+            <button class="btn btn-secondary" style="font-size:0.8rem; padding:8px 12px;" onclick="addEmptyItemRow()">+ 품목 추가</button>
+            <span class="help-text" id="totalWeightNotice">확률 합계: 100%</span>
+          </div>
+
+          <button class="btn btn-secondary" style="margin-top:12px; width:100%;" onclick="saveAdminItems()">💾 변경사항 저장하기</button>
+        </div>
+
+        <div>
+          <h2>📋 전체 진행 명단</h2>
+          <div style="display:flex; gap:6px; margin-top:8px;">
+            <button class="btn btn-secondary" onclick="exportHistory()">📥 명단 다운로드</button>
+            <button class="btn btn-danger" onclick="clearHistory()">🗑️ 기록 초기화</button>
+          </div>
+          <div class="history-list" id="history"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="resultModal" onclick="closeModal(event)">
+  <div class="modal-content">
+    <div class="result-title" id="modalTitle">🎉 당첨 결과</div>
+    <div class="result-items" id="modalItems"></div>
+    <button class="btn" onclick="closeModalDirect()">확인</button>
+  </div>
+</div>
+
+<div class="image-modal-overlay" id="imageModal" onclick="closeImageModal(event)">
+  <div class="image-modal-content">
+    <button class="image-modal-close" onclick="closeImageModalDirect()">&times;</button>
+    <img id="enlargedImg" src="" alt="확대 이미지">
+    <div class="image-modal-title" id="enlargedTitle"></div>
+  </div>
+</div>
+
+<script>
+  const ADMIN_PW = "0521";
+  const DEFAULT_IMG = "https://cdn-icons-png.flaticon.com/512/3081/3081840.png";
+
+  const defaultItems = [
+    { name: "1등 상품권", weight: 5, image: "" },
+    { name: "2등 키링", weight: 25, image: "" },
+    { name: "3등 스티커", weight: 70, image: "" }
+  ];
+
+  /* 사용자 데이터 구조: { "이름": { coin: 보유코인, totalUsed: 누적사용량 } } */
+  let users = JSON.parse(localStorage.getItem('gacha_users_v2') || '{}');
+  let gachaItems = JSON.parse(localStorage.getItem('gacha_items')) || defaultItems;
+  let historyData = JSON.parse(localStorage.getItem('gacha_history') || '[]');
+  let currentUser = "";
+  let isAdmin = false;
+
+  function switchTab(tab) {
+    document.getElementById('tabGacha').classList.toggle('active', tab === 'gacha');
+    document.getElementById('tabAdmin').classList.toggle('active', tab === 'admin');
+    document.getElementById('gachaView').classList.toggle('active', tab === 'gacha');
+    document.getElementById('adminView').classList.toggle('active', tab === 'admin');
+  }
+
+  function checkPassword() {
+    if (document.getElementById('adminPassword').value === ADMIN_PW) {
+      isAdmin = true;
+      document.getElementById('adminAuth').style.display = 'none';
+      document.getElementById('adminPanel').style.display = 'block';
+      renderAdminItemsList();
+      updateUserManageList();
+      updateHistoryUI();
+    } else {
+      alert('비밀번호가 틀렸습니다.');
+    }
+  }
+
+  function joinUser() {
+    const name = document.getElementById('userNameInput').value.trim();
+    if (!name) return alert('이름을 입력해 주세요.');
+
+    currentUser = name;
+    if (users[name] === undefined) {
+      users[name] = { coin: 0, totalUsed: 0 };
+      localStorage.setItem('gacha_users_v2', JSON.stringify(users));
+      alert(`[${name}] 님, 참가 등록이 완료되었습니다.\n관리자에게 코인을 요청하세요!`);
+    }
+    updateCoinBadge();
+    updateMyHistoryUI();
+  }
+
+  function updateCoinBadge() {
+    const badge = document.getElementById('coinBadge');
+    if (currentUser && users[currentUser] !== undefined) {
+      badge.innerText = `🪙 ${currentUser}: ${users[currentUser].coin}개`;
+    } else {
+      badge.innerText = '🪙 코인: - 개';
+    }
+  }
+
+  function updateMyHistoryUI() {
+    const container = document.getElementById('myHistoryList');
+    container.innerHTML = '';
+
+    if (!currentUser) {
+      container.innerHTML = '<p style="text-align:center; color: var(--text-light); font-size: 0.8rem; padding: 12px;">참가하기 버튼을 눌러 본인 기록을 확인하세요.</p>';
+      return;
+    }
+
+    const myLogs = historyData.filter(item => item.member === currentUser);
+
+    if (myLogs.length === 0) {
+      container.innerHTML = '<p style="text-align:center; color: var(--text-light); font-size: 0.8rem; padding: 12px;">아직 당첨 기록이 없습니다.</p>';
+      return;
+    }
+
+    myLogs.forEach(log => {
+      const div = document.createElement('div');
+      div.className = 'my-history-item';
+      div.innerHTML = `
+        <div>
+          <strong style="color: var(--primary);">🎁 ${log.item}</strong>
+        </div>
+        <span style="color: var(--text-light); font-size: 0.75rem;">${log.time}</span>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  function addCoin(name, amount) {
+    if (users[name]) {
+      users[name].coin = Math.max(0, users[name].coin + amount);
+      localStorage.setItem('gacha_users_v2', JSON.stringify(users));
+      updateUserManageList();
+      updateCoinBadge();
+    }
+  }
+
+  function deleteUser(name) {
+    if (confirm(`'${name}' 님을 명단에서 삭제하시겠습니까?`)) {
+      delete users[name];
+      localStorage.setItem('gacha_users_v2', JSON.stringify(users));
+      
+      if (currentUser === name) {
+        currentUser = "";
+        document.getElementById('userNameInput').value = "";
+      }
+      
+      updateUserManageList();
+      updateCoinBadge();
+      updateMyHistoryUI();
+    }
+  }
+
+  /* 코인 사용량 추가된 사용자 관리 목록 UI */
+  function updateUserManageList() {
+    const container = document.getElementById('userManageList');
+    container.innerHTML = '';
+    const userKeys = Object.keys(users);
+
+    if (userKeys.length === 0) {
+      container.innerHTML = '<p style="text-align:center; font-size:0.8rem; color:#888; padding:10px;">참여자가 없습니다.</p>';
+      return;
+    }
+
+    userKeys.forEach(name => {
+      const u = users[name];
+      const div = document.createElement('div');
+      div.className = 'user-manage-item';
+      div.innerHTML = `
+        <div>
+          <b>${name}</b> 
+          <span style="font-size:0.8rem; color:#e65100; margin-left:4px;">(보유: ${u.coin}개)</span>
+          <span style="font-size:0.75rem; color:var(--text-light); margin-left:4px;">| 사용: ${u.totalUsed}개</span>
+        </div>
+        <div style="display:flex; gap:4px; align-items:center;">
+          <button class="btn" style="padding:3px 8px; font-size:0.8rem;" onclick="addCoin('${name}', 1)">+1</button>
+          <button class="btn" style="padding:3px 8px; font-size:0.8rem;" onclick="addCoin('${name}', 3)">+3</button>
+          <button class="btn btn-danger" style="padding:3px 8px; font-size:0.8rem;" onclick="addCoin('${name}', -1)">-1</button>
+          <button class="btn btn-danger" style="padding:3px 6px; font-size:0.8rem; margin-left:4px;" title="참가자 삭제" onclick="deleteUser('${name}')">🗑️</button>
+        </div>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  /* 개별 품목 관리 UI */
+  function renderAdminItemsList() {
+    const container = document.getElementById('itemManageList');
+    container.innerHTML = '';
+
+    gachaItems.forEach((item, index) => {
+      const row = document.createElement('div');
+      row.className = 'item-row';
+      const imgSrc = item.image || DEFAULT_IMG;
+
+      row.innerHTML = `
+        <img src="${imgSrc}" class="item-preview-img" id="previewImg_${index}" onerror="this.src='${DEFAULT_IMG}'">
+        
+        <div class="item-inputs">
+          <div class="item-inputs-row">
+            <input type="text" value="${item.name}" placeholder="품목명" style="flex:2; padding:6px 10px; font-size:0.85rem;" oninput="gachaItems[${index}].name = this.value">
+            <input type="number" value="${item.weight}" placeholder="확률(%)" style="flex:1; padding:6px 8px; font-size:0.85rem;" oninput="gachaItems[${index}].weight = parseFloat(this.value)||0; calculateTotalWeight();">
+          </div>
+          <div class="item-inputs-row" style="align-items:center;">
+            <input type="text" value="${item.image}" placeholder="이미지 URL" style="flex:1; padding:4px 8px; font-size:0.75rem;" oninput="updateItemImage(${index}, this.value)">
+            <label class="file-upload-btn">
+              📁 업로드
+              <input type="file" accept="image/*" style="display:none;" onchange="handleFileUpload(event, ${index})">
+            </label>
+          </div>
+        </div>
+
+        <button class="btn btn-danger" style="padding:6px 8px; font-size:0.8rem; flex:none;" onclick="removeEmptyItemRow(${index})">🗑️</button>
+      `;
+      container.appendChild(row);
+    });
+
+    calculateTotalWeight();
+  }
+
+  function updateItemImage(index, url) {
+    gachaItems[index].image = url;
+    document.getElementById(`previewImg_${index}`).src = url || DEFAULT_IMG;
+  }
+
+  function handleFileUpload(event, index) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const dataUrl = e.target.result;
+      updateItemImage(index, dataUrl);
+      renderAdminItemsList();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function addEmptyItemRow() {
+    gachaItems.push({ name: "새 상품", weight: 0, image: "" });
+    renderAdminItemsList();
+  }
+
+  function removeEmptyItemRow(index) {
+    if (gachaItems.length <= 1) return alert('최소 1개 이상의 품목이 존재해야 합니다.');
+    gachaItems.splice(index, 1);
+    renderAdminItemsList();
+  }
+
+  function calculateTotalWeight() {
+    const total = gachaItems.reduce((sum, i) => sum + (parseFloat(i.weight) || 0), 0);
+    const notice = document.getElementById('totalWeightNotice');
+    notice.innerText = `확률 합계: ${total}%`;
+    notice.style.color = total === 100 ? '#2e7d32' : '#e65100';
+  }
+
+  function saveAdminItems() {
+    localStorage.setItem('gacha_items', JSON.stringify(gachaItems));
+    alert('가챠 품목 및 확률 설정이 정상적으로 저장되었습니다!');
+  }
+
+  function getRandomItem() {
+    const totalWeight = gachaItems.reduce((sum, item) => sum + (parseFloat(item.weight) || 0), 0);
+    let rand = Math.random() * (totalWeight || 1);
+
+    for (let item of gachaItems) {
+      const w = parseFloat(item.weight) || 0;
+      if (rand < w) return item;
+      rand -= w;
+    }
+    return gachaItems[0];
+  }
+
+  function draw(count) {
+    const inputName = document.getElementById('userNameInput').value.trim();
+
+    if (!inputName) return alert('참가자 이름을 먼저 입력해 주세요.');
+    if (inputName !== currentUser || users[currentUser] === undefined) {
+      return alert('참가하기 버튼을 눌러 먼저 등록 또는 확인을 완료해 주세요.');
+    }
+
+    if (users[currentUser].coin < count) {
+      return alert(`코인이 부족합니다!\n(필요: ${count}개 / 보유: ${users[currentUser].coin}개)\n관리자에게 코인을 요청해 주세요.`);
+    }
+
+    /* 코인 차감 및 누적 사용량 증가 */
+    users[currentUser].coin -= count;
+    users[currentUser].totalUsed += count;
+    localStorage.setItem('gacha_users_v2', JSON.stringify(users));
+    updateCoinBadge();
+
+    const machine = document.getElementById('machine');
+    const crank = document.getElementById('crank');
+    machine.classList.add('shake');
+    crank.classList.add('spin');
+
+    setTimeout(() => {
+      machine.classList.remove('shake');
+      crank.classList.remove('spin');
+
+      let results = [];
+      const now = new Date();
+      const timeStr = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}`;
+
+      for (let i = 0; i < count; i++) {
+        const itemObj = getRandomItem();
+        results.push(itemObj);
+        
+        historyData.unshift({
+          count: historyData.length + 1,
+          member: currentUser,
+          item: itemObj.name,
+          time: timeStr
+        });
+      }
+
+      localStorage.setItem('gacha_history', JSON.stringify(historyData));
+
+      showModal(currentUser, results);
+      updateMyHistoryUI();
+
+      if (isAdmin) {
+        updateHistoryUI();
+        updateUserManageList();
+      }
+    }, 500);
+  }
+
+  function showModal(name, results) {
+    const modal = document.getElementById('resultModal');
+    const title = document.getElementById('modalTitle');
+    const itemsContainer = document.getElementById('modalItems');
+
+    title.innerText = `🎉 ${name} 님의 당첨 결과`;
+    itemsContainer.innerHTML = '';
+
+    results.forEach((item, index) => {
+      const card = document.createElement('div');
+      card.className = 'result-card';
+
+      const imgSrc = item.image && item.image.trim() !== '' ? item.image : DEFAULT_IMG;
+
+      card.innerHTML = `
+        <div class="result-img-wrapper" onclick="openImageModal('${imgSrc}', '${item.name}')">
+          <img src="${imgSrc}" class="result-img" alt="${item.name}" onerror="this.src='${DEFAULT_IMG}'">
+        </div>
+        <div style="font-size:0.95rem;"><b>${results.length > 1 ? (index + 1) + '회: ' : ''}${item.name}</b></div>
+      `;
+      itemsContainer.appendChild(card);
+    });
+
+    modal.classList.add('active');
+  }
+
+  function openImageModal(imgSrc, title) {
+    const modal = document.getElementById('imageModal');
+    const img = document.getElementById('enlargedImg');
+    const titleDiv = document.getElementById('enlargedTitle');
+
+    img.src = imgSrc;
+    titleDiv.innerText = title;
+    modal.classList.add('active');
+  }
+
+  function closeImageModal(e) {
+    if (e.target.id === 'imageModal') closeImageModalDirect();
+  }
+
+  function closeImageModalDirect() {
+    document.getElementById('imageModal').classList.remove('active');
+  }
+
+  function closeModal(e) {
+    if (e.target.id === 'resultModal') closeModalDirect();
+  }
+
+  function closeModalDirect() {
+    document.getElementById('resultModal').classList.remove('active');
+  }
+
+  function updateHistoryUI() {
+    const container = document.getElementById('history');
+    container.innerHTML = historyData.length === 0 ? '<p style="text-align:center; color:#888;">기록이 없습니다.</p>' : '';
+    historyData.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'history-item';
+      div.innerHTML = `<span>#${item.count} <b>${item.member}</b> - ${item.item}</span><span style="color:#999; font-size:0.75rem;">${item.time}</span>`;
+      container.appendChild(div);
+    });
+  }
+
+  function exportHistory() {
+    if (historyData.length === 0) return alert('기록이 없습니다.');
+    let txt = "=== 가챠 전체 진행 명단 ===\n\n";
+    [...historyData].reverse().forEach(i => { txt += `[${i.time}] #${i.count} | ${i.member} -> ${i.item}\n`; });
+    const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.callObjectURL(blob);
+    link.download = `gacha_history_${new Date().toISOString().slice(0,10)}.txt`;
+    link.click();
+  }
+
+  function clearHistory() {
+    if (confirm('모든 기록을 삭제하시겠습니까?')) {
+      historyData = [];
+      localStorage.removeItem('gacha_history');
+      updateHistoryUI();
+      updateMyHistoryUI();
+    }
+  }
+</script>
+
+</body>
+</html>
